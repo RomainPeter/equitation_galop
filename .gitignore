@@ -1,3 +1,4 @@
 node_modules/
 .photo-research/
 test-results/
+__pycache__/

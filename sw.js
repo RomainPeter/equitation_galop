@@ -1,5 +1,5 @@
 // Fichier généré par tools/build-sw.mjs : ne pas modifier à la main.
-const CACHE = 'equi-v2-9c219969a0c0';
+const CACHE = 'equi-v2-12719e773f5c';
 const FILES = [
  "./",
  "./Equi.html",

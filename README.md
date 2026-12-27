@@ -16,7 +16,7 @@ Site : <https://romainpeter.github.io/equitation_galop/>
 | **Total** | **54** | **371** |
 
 - **Apprendre** : une leçon courte, puis la question correspondante, avec la correction expliquée.
-- **Séance du jour** : 10 notions, mêlant les révisions arrivées à échéance et des nouveautés (répétition espacée).
+- **Séance du jour** : 10 notions, mêlant les révisions arrivées à échéance et des nouveautés (répétition espacée). Elle suit le Galop préparé, choisi pour chaque enfant dans l'espace adulte (onglet « Réglages ») ; visiter un autre Galop ne le change pas.
 - **Examen blanc** : 30 questions réparties sur tous les chapitres d'un Galop, correction à la fin, sans chronomètre.
 - **8 jeux** : explorer les photos, trier, remettre dans l'ordre, paires, reconnaître le pas, le trot et le galop à l'oreille, poser les quatre pieds, figures de manège, priorités en carrière.
 - **Galops Poneys** : correspondance indicative avec les Galops Poneys de Bronze, d'Argent et d'Or.

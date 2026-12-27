@@ -4,7 +4,7 @@ import { upgradeStat, dayKey } from './srs.js';
 export const KEY = 'equi.v2';
 export const V1_KEY = 'equiCompleteV1';
 export const SKILL_STATES = ['À découvrir', 'Montré au club', 'Pratiqué avec aide', 'Réalisé et vérifié au club'];
-const DEFAULT_PREFS = { auto: true, rate: 0.9, voice: '', sound: true, large: false, galop: 1 };
+const DEFAULT_PREFS = { auto: true, rate: 0.9, voice: '', sound: true, large: false };
 
 const emptyData = () => ({ stats: {}, seen: {}, skills: {}, history: [], badges: {}, days: [] });
 const int = (v, d = 0) => (Number.isInteger(v) && v >= 0 ? v : d);
@@ -31,6 +31,8 @@ export function sanitize(raw = {}) {
   return out;
 }
 
+// Galop préparé : choisi par l'adulte, pour chaque enfant.
+const cleanGalop = g => ([1, 2, 3].includes(g) ? g : 1);
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20);
 
 export function createStore(storage = globalThis.localStorage) {
@@ -45,7 +47,7 @@ export function createStore(storage = globalThis.localStorage) {
     const saved = read(KEY);
     if (saved?.v === 2 && saved.profiles && Object.keys(saved.profiles).length) {
       const profiles = {};
-      for (const [id, p] of Object.entries(saved.profiles)) profiles[id] = { name: cleanName(p.name), data: sanitize(p.data) };
+      for (const [id, p] of Object.entries(saved.profiles)) profiles[id] = { name: cleanName(p.name), galop: cleanGalop(p.galop), data: sanitize(p.data) };
       const current = profiles[saved.current] ? saved.current : Object.keys(profiles)[0];
       return { v: 2, current, profiles, prefs: { ...DEFAULT_PREFS, ...saved.prefs } };
     }
@@ -59,7 +61,7 @@ export function createStore(storage = globalThis.localStorage) {
       if (Number.isFinite(old.rate)) prefs.rate = old.rate;
       if (typeof old.voice === 'string') prefs.voice = old.voice;
     }
-    return { v: 2, current: 'p1', profiles: { p1: { name: '', data } }, prefs };
+    return { v: 2, current: 'p1', profiles: { p1: { name: '', galop: 1, data } }, prefs };
   }
 
   function save() {
@@ -72,6 +74,8 @@ export function createStore(storage = globalThis.localStorage) {
     get data() { return state.profiles[state.current].data; },
     get profile() { return state.profiles[state.current]; },
     get profileId() { return state.current; },
+    get galop() { return this.profile.galop; },
+    setGalop(n) { this.profile.galop = cleanGalop(n); save(); },
     get profiles() { return Object.entries(state.profiles).map(([id, p]) => ({ id, name: p.name })); },
     get persisted() { return persisted; },
     save,
@@ -83,7 +87,7 @@ export function createStore(storage = globalThis.localStorage) {
     addProfile(name) {
       let i = 1;
       while (state.profiles['p' + i]) i++;
-      state.profiles['p' + i] = { name: cleanName(name), data: emptyData() };
+      state.profiles['p' + i] = { name: cleanName(name), galop: 1, data: emptyData() };
       state.current = 'p' + i;
       save();
     },
@@ -97,7 +101,7 @@ export function createStore(storage = globalThis.localStorage) {
     },
     reset() { this.profile.data = emptyData(); save(); },
     exportJSON() {
-      return JSON.stringify({ format: 'equi-v2', exported: new Date().toISOString(), name: this.profile.name, data: this.data }, null, 1);
+      return JSON.stringify({ format: 'equi-v2', exported: new Date().toISOString(), name: this.profile.name, galop: this.galop, data: this.data }, null, 1);
     },
     importJSON(text) {
       const d = JSON.parse(text);
@@ -105,6 +109,7 @@ export function createStore(storage = globalThis.localStorage) {
       if (!raw || typeof raw.stats !== 'object') throw new Error('Fichier non reconnu');
       this.profile.data = sanitize(raw);
       if (d.name) this.profile.name = cleanName(d.name);
+      if (d.galop) this.profile.galop = cleanGalop(d.galop);
       save();
     },
   };

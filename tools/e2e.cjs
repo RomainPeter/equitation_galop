@@ -375,6 +375,13 @@ async function games(page, name, content, activities) {
 }
 
 async function parentSpace(page, name) {
+  const eyebrow = () => page.locator('.eyebrow').first().textContent();
+  await go(page, '#/');
+  const before = await eyebrow();
+  await go(page, '#/galop/3');
+  check(!(await page.locator('a[href="#/seance"]').count()), `${name} : séance du jour proposée sur un Galop non préparé`);
+  await go(page, '#/');
+  check((await eyebrow()) === before, `${name} : visiter un Galop change le Galop préparé`);
   await go(page, '#/parent');
   await page.locator('.hold').click();
   await page.waitForTimeout(200);
@@ -396,6 +403,12 @@ async function parentSpace(page, name) {
   }
 
   await go(page, '#/parent/reglages');
+  await page.getByLabel('Galop préparé').selectOption('2');
+  await go(page, '#/');
+  check((await eyebrow()).startsWith('Galop 2'), `${name} : choix du Galop préparé sans effet`);
+  await go(page, '#/parent/reglages');
+  await openGate();
+  await page.getByLabel('Galop préparé').selectOption('1');
   await page.getByLabel('Texte plus grand').check();
   check(await page.evaluate(() => document.documentElement.classList.contains('large')), `${name} : grand texte sans effet`);
   for (const r of ['#/', '#/galop/3', '#/jeux', '#/jeu/pieds', '#/jeu/paires']) {

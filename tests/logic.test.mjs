@@ -110,6 +110,27 @@ test('profils séparés', () => {
   assert.equal(s.profiles.length, 1);
 });
 
+test('le Galop préparé est propre à chaque enfant et voyage avec la sauvegarde', () => {
+  const mem = memory();
+  const a = createStore(mem);
+  assert.equal(a.galop, 1);
+  a.setGalop(2);
+  a.addProfile('Noa');
+  assert.equal(a.galop, 1);
+  a.useProfile('p1');
+  assert.equal(a.galop, 2);
+  a.save();
+  assert.equal(createStore(mem).galop, 2);
+  const b = createStore(memory());
+  b.importJSON(a.exportJSON());
+  assert.equal(b.galop, 2);
+  b.setGalop(9);
+  assert.equal(b.galop, 1);
+  // Ancien réglage global (version 2.0.0), modifié en visitant un Galop : on ne le reprend pas.
+  const old = JSON.stringify({ v: 2, current: 'p1', profiles: { p1: { name: '', data: {} } }, prefs: { galop: 3 } });
+  assert.equal(createStore(memory({ [KEY]: old })).galop, 1);
+});
+
 test('stockage refusé : l’application reste utilisable', () => {
   const s = createStore({ getItem: () => null, setItem: () => { throw new Error('quota'); } });
   assert.equal(s.save(), false);

@@ -8,7 +8,7 @@ import { GAMES } from './games.js';
 import { allPhotos } from './media.js';
 import { skills, SKILL_STATES } from '../content/skills.js';
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 
 const bar = (value, label) => h('div', { class: 'progress', role: 'progressbar', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(value * 100)) },
   h('span', { style: `width:${value * 100}%` }));
@@ -27,7 +27,7 @@ function page(title, back, ...children) {
 
 export function home(store) {
   const { stats } = store.data;
-  const g = store.prefs.galop;
+  const g = store.galop;
   const due = CARDS.filter(c => c.galop <= g && isDue(stats[c.id])).length;
   const hello = store.profile.name ? `Bonjour ${store.profile.name} !` : 'Bonjour !';
   const el = page(null, null,
@@ -61,13 +61,13 @@ export function home(store) {
 export function galop(store, n) {
   const info = GALOPS[n - 1];
   if (!info) return home(store);
-  if (store.prefs.galop !== n) store.setPref('galop', n);
   const { stats } = store.data;
   const themes = { cheval: 'Le cheval', soins: 'S’en occuper', materiel: 'Le matériel', equitation: 'À cheval', securite: 'La sécurité', club: 'Le club' };
   const chs = chaptersOfGalop(n);
   const el = page(`${info.title} : ${info.subtitle}`, '#/',
     h('div', { class: 'actions row' },
-      link('#/seance', 'btn primary', icon('play'), h('span', {}, 'Séance du jour')),
+      // La séance du jour suit le Galop préparé : visiter un autre Galop ne la change pas.
+      n === store.galop && link('#/seance', 'btn primary', icon('play'), h('span', {}, 'Séance du jour')),
       link(`#/examen/${n}`, 'btn', icon('flag'), h('span', {}, 'Examen blanc'))),
     Object.entries(themes).map(([theme, label]) => {
       const list = chs.filter(c => c.theme === theme);
@@ -161,6 +161,7 @@ export function gate(onOpen) {
   const start = e => { e.preventDefault(); hold.classList.add('holding'); timer = setTimeout(onOpen, 1800); };
   const stop = () => { hold.classList.remove('holding'); clearTimeout(timer); };
   hold.addEventListener('pointerdown', start);
+  hold.addEventListener('contextmenu', e => e.preventDefault());
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) hold.addEventListener(ev, stop);
   hold.addEventListener('keydown', e => { if (e.key === 'Enter') onOpen(); });
   return page('Espace adulte', '#/', h('p', {}, 'Cet espace contient le suivi, les réglages et la sauvegarde.'), hold);
@@ -218,10 +219,14 @@ function settings(store, rerender) {
   const profiles = h('ul', { class: 'profiles' }, store.profiles.map(pr => h('li', {},
     h('button', { type: 'button', class: 'btn' + (pr.id === store.profileId ? ' primary' : ''), onClick: () => { store.useProfile(pr.id); rerender(); } }, pr.name || 'Sans prénom'),
     store.profiles.length > 1 && btn('Supprimer', async () => { if (await ask(`Supprimer le profil ${pr.name || 'sans prénom'} et sa progression ?`, 'Supprimer', 'Annuler')) { store.removeProfile(pr.id); rerender(); } }, 'ghost small'))));
+  const galopSelect = h('select', { 'aria-label': 'Galop préparé', onChange: e => store.setGalop(Number(e.target.value)) },
+    GALOPS.map(g => h('option', { value: String(g.n) }, `${g.title} : ${g.subtitle}`)));
+  galopSelect.value = String(store.galop);
   const name = h('input', { type: 'text', maxlength: '20', value: store.profile.name, placeholder: 'Prénom', 'aria-label': 'Prénom du profil actif', onChange: e => { store.renameProfile(e.target.value); rerender(); } });
   return h('div', {},
     h('section', { class: 'card' }, h('h2', {}, 'Profils'), h('p', { class: 'small muted' }, 'Chaque enfant garde sa progression. Le prénom reste sur cet appareil.'),
-      profiles, h('label', {}, 'Prénom du profil actif ', name), h('div', { class: 'row' }, btn('Ajouter un profil', () => { store.addProfile(''); rerender(); }, '', 'parent'))),
+      profiles, h('label', {}, 'Prénom du profil actif ', name),
+      h('label', {}, 'Galop préparé ', galopSelect), h('div', { class: 'row' }, btn('Ajouter un profil', () => { store.addProfile(''); rerender(); }, '', 'parent'))),
     h('section', { class: 'card' }, h('h2', {}, 'Voix et sons'),
       toggle('Lire les consignes automatiquement', p.auto, v => store.setPref('auto', v)),
       toggle('Petits sons (bonne ou mauvaise réponse)', p.sound, v => store.setPref('sound', v)),
@@ -236,7 +241,7 @@ function clubSkills(store) {
   const saved = store.data.skills;
   return h('div', {},
     h('p', {}, 'Les gestes s’apprennent au club. Notez ici ce qui a été montré et vérifié avec l’enseignant.'),
-    GALOPS.map(g => h('details', { class: 'card', open: g.n === store.prefs.galop }, h('summary', {}, h('strong', {}, g.title)),
+    GALOPS.map(g => h('details', { class: 'card', open: g.n === store.galop }, h('summary', {}, h('strong', {}, g.title)),
       [...new Set(skills.filter(s => s.galop === g.n).map(s => s.group))].map(group => h('div', {}, h('h2', { class: 'sub' }, group),
         skills.filter(s => s.galop === g.n && s.group === group).map(s => {
           const sel = h('select', { 'aria-label': s.text, onChange: e => { saved[s.id] = e.target.value; store.save(); } }, SKILL_STATES.map(x => h('option', { value: x }, x)));

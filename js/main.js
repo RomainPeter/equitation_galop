@@ -96,7 +96,7 @@ function route(parts) {
       return startSession({ mode: 'learn', items: [{ card, lesson: true }], title: card.title, galop: card.galop, back: `#/chapitre/${card.ch}` });
     }
     case 'seance': {
-      const g = store.prefs.galop;
+      const g = store.galop;
       const pool = [...CARDS.filter(x => x.galop === g), ...CARDS.filter(x => x.galop < g)];
       return startSession({ mode: 'daily', items: dailyPlan(pool, store.data.stats), title: 'Séance du jour', galop: g, back: '#/' });
     }
